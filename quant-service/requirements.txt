@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+pandas
+polars
+numpy
+scikit-learn
+lightgbm
+xgboost
+mlflow
+pydantic
+pydantic-settings
+psycopg[binary]
+sqlalchemy
+redis
+httpx
+pytest

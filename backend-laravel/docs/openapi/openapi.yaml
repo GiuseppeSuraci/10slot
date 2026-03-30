@@ -1,0 +1,1387 @@
+openapi: 3.1.0
+info:
+  title: TenLotto 5M Quant Engine Orchestrator API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/health:
+    get:
+      summary: Laravel orchestrator health
+      responses:
+        '200':
+          description: OK
+  /api/health/dependencies:
+    get:
+      summary: Dependency health
+      responses:
+        '200':
+          description: OK
+  /api/ingest/draws/local-json:
+    post:
+      summary: Import local JSON draw batch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestEnvelope'
+      responses:
+        '202':
+          description: Accepted
+  /api/ingest/draws/local-csv:
+    post:
+      summary: Import local CSV draw batch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '202':
+          description: Accepted
+  /api/draws:
+    get:
+      summary: List draws
+      responses:
+        '200':
+          description: OK
+  /api/draws/{id}:
+    get:
+      summary: Show one draw
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /api/feature-sets:
+    get:
+      summary: List feature set versions
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Create or refresh the default feature set v1
+      responses:
+        '201':
+          description: Created
+  /api/feature-sets/advanced-default:
+    post:
+      summary: Create or refresh the default advanced feature set v2
+      responses:
+        '201':
+          description: Created
+  /api/feature-sets/{id}:
+    get:
+      summary: Show one feature set version
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /api/feature-sets/{id}/comparison/{otherId}:
+    get:
+      summary: Compare one feature set version against another
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: otherId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+    put:
+      summary: Update one feature set version
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /api/feature-build-runs:
+    get:
+      summary: List feature build runs
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Launch a feature build run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureBuildRunRequest'
+      responses:
+        '201':
+          description: Created
+  /api/feature-build-runs/{id}:
+    get:
+      summary: Show one feature build run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/feature-build-runs/{id}/values:
+    get:
+      summary: List feature values for a build run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: draw_id
+          schema:
+            type: integer
+        - in: query
+          name: number
+          schema:
+            type: integer
+        - in: query
+          name: dataset_role
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+  /api/feature-usefulness-runs:
+    get:
+      summary: List feature usefulness runs
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Launch a feature usefulness analysis run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created
+  /api/feature-usefulness-runs/{id}:
+    get:
+      summary: Show one feature usefulness run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/feature-set-comparisons:
+    post:
+      summary: Create a feature set comparison
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created
+  /api/feature-set-comparisons/{id}:
+    get:
+      summary: Show one feature set comparison
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/feature-values:
+    get:
+      summary: List feature values
+      responses:
+        '200':
+          description: OK
+  /api/feature-values/{id}:
+    get:
+      summary: Show one feature value
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /api/benchmarks:
+    get:
+      summary: List benchmarks
+      responses:
+        '200':
+          description: OK
+  /api/benchmarks/seed-defaults:
+    post:
+      summary: Seed default benchmarks
+      responses:
+        '201':
+          description: Created
+  /api/training-runs:
+    get:
+      summary: List training runs
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Launch a training run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingRunRequest'
+      responses:
+        '201':
+          description: Created
+  /api/training-runs/multimodel:
+    post:
+      summary: Launch multiple training runs across algorithms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created
+  /api/training-runs/{id}:
+    get:
+      summary: Show one training run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/training-comparisons:
+    post:
+      summary: Create a training model comparison
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created
+  /api/training-comparisons/{id}:
+    get:
+      summary: Show one training model comparison
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/training-rankings:
+    get:
+      summary: List training rankings
+      responses:
+        '200':
+          description: OK
+  /api/training-rankings/{id}:
+    get:
+      summary: Show one training ranking
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/calibration-runs:
+    post:
+      summary: Create a calibration run for a training run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created
+  /api/calibration-runs/{id}:
+    get:
+      summary: Show one calibration run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/models:
+    get:
+      summary: List registered models
+      responses:
+        '200':
+          description: OK
+  /api/models/{id}:
+    get:
+      summary: Show one registered model
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/backtest-runs:
+    get:
+      summary: List backtest runs
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Launch a backtest run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BacktestRunRequest'
+      responses:
+        '201':
+          description: Created
+  /api/backtest-runs/{id}:
+    get:
+      summary: Show one backtest run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/backtest-runs/{id}/windows:
+    get:
+      summary: List windows for one backtest run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/backtest-runs/{id}/predictions:
+    get:
+      summary: List predictions for one backtest run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: draw_id
+          schema:
+            type: integer
+        - in: query
+          name: number
+          schema:
+            type: integer
+        - in: query
+          name: backtest_window_id
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /api/backtest-runs/{id}/report:
+    get:
+      summary: Get or generate the technical report for one backtest run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/improvement-dashboard:
+    get:
+      summary: Improvement dashboard summary
+      responses:
+        '200':
+          description: OK
+  /api/improvement-events:
+    get:
+      summary: List improvement events
+      responses:
+        '200':
+          description: OK
+  /api/run-comparisons:
+    post:
+      summary: Create a run comparison
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunComparisonRequest'
+      responses:
+        '201':
+          description: Created
+  /api/run-comparisons/{id}:
+    get:
+      summary: Show one run comparison
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/run-reports:
+    get:
+      summary: List run reports
+      responses:
+        '200':
+          description: OK
+  /api/run-reports/{id}:
+    get:
+      summary: Show one run report
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/candidates:
+    get:
+      summary: List model candidates with governance status
+      responses:
+        '200':
+          description: OK
+  /api/candidates/{modelRegistryId}:
+    get:
+      summary: Show one candidate detail
+      parameters:
+        - in: path
+          name: modelRegistryId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/candidates/{modelRegistryId}/evaluate:
+    post:
+      summary: Evaluate or re-evaluate one candidate
+      parameters:
+        - in: path
+          name: modelRegistryId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/governance/settings:
+    get:
+      summary: Read governance thresholds
+      responses:
+        '200':
+          description: OK
+    put:
+      summary: Update governance thresholds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GovernanceSettingsRequest'
+      responses:
+        '200':
+          description: OK
+  /api/governance/actions:
+    get:
+      summary: List governance actions
+      responses:
+        '200':
+          description: OK
+  /api/active-model:
+    get:
+      summary: Get current active model
+      responses:
+        '200':
+          description: OK
+  /api/active-model/history:
+    get:
+      summary: List active model history
+      responses:
+        '200':
+          description: OK
+  /api/active-model/promote:
+    post:
+      summary: Promote a candidate to active manually
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoteActiveModelRequest'
+      responses:
+        '200':
+          description: OK
+  /api/shadow-runs:
+    get:
+      summary: List shadow runs
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Create a shadow run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShadowRunRequest'
+      responses:
+        '201':
+          description: Created
+  /api/shadow-runs/{id}:
+    get:
+      summary: Show one shadow run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/shadow-runs/{id}/observe:
+    post:
+      summary: Record one shadow observation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShadowObservationRequest'
+      responses:
+        '200':
+          description: OK
+  /api/shadow-runs/{id}/observations:
+    get:
+      summary: List shadow observations
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/approval-requests:
+    get:
+      summary: List approval requests
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Create an approval request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequestCreate'
+      responses:
+        '201':
+          description: Created
+  /api/approval-requests/{id}:
+    get:
+      summary: Show one approval request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/approval-requests/{id}/approve:
+    post:
+      summary: Approve an approval request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+      responses:
+        '200':
+          description: OK
+  /api/approval-requests/{id}/reject:
+    post:
+      summary: Reject an approval request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRejectRequest'
+      responses:
+        '200':
+          description: OK
+  /api/rollback-events:
+    get:
+      summary: List rollback events
+      responses:
+        '200':
+          description: OK
+  /api/rollback:
+    post:
+      summary: Execute a manual rollback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RollbackRequest'
+      responses:
+        '200':
+          description: OK
+  /api/active-monitoring:
+    get:
+      summary: Get active monitoring summary
+      responses:
+        '200':
+          description: OK
+  /api/active-monitoring/events:
+    get:
+      summary: List active monitoring events
+      responses:
+        '200':
+          description: OK
+  /api/system/mode:
+    get:
+      summary: Get active system mode
+      responses:
+        '200':
+          description: OK
+    put:
+      summary: Update active system mode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemModeUpdateRequest'
+      responses:
+        '200':
+          description: OK
+  /api/policies:
+    get:
+      summary: List policy rules grouped by policy group
+      responses:
+        '200':
+          description: OK
+    put:
+      summary: Update policy rules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyUpdateRequest'
+      responses:
+        '200':
+          description: OK
+  /api/policies/{group}:
+    get:
+      summary: List policy rules for one group
+      parameters:
+        - in: path
+          name: group
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+  /api/promotion-workflow:
+    get:
+      summary: List promotion workflow events
+      responses:
+        '200':
+          description: OK
+  /api/promotion-workflow/{modelRegistryId}:
+    get:
+      summary: Show workflow timeline for a model registry candidate
+      parameters:
+        - in: path
+          name: modelRegistryId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/drift-alerts:
+    get:
+      summary: List drift alerts
+      responses:
+        '200':
+          description: OK
+  /api/drift-alerts/{id}:
+    get:
+      summary: Show one drift alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/drift-alerts/analyze-active:
+    post:
+      summary: Execute advanced drift analysis for the current active model
+      responses:
+        '200':
+          description: OK
+  /api/orchestration/status:
+    get:
+      summary: Get continuous orchestration status overview
+      responses:
+        '200':
+          description: OK
+  /api/orchestration/runs:
+    get:
+      summary: List orchestration runs
+      responses:
+        '200':
+          description: OK
+  /api/orchestration/runs/{id}:
+    get:
+      summary: Show one orchestration run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/orchestration/run-cycle:
+    post:
+      summary: Run the continuous evaluation cycle manually
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunOrchestrationRequest'
+      responses:
+        '200':
+          description: OK
+  /api/scheduled-jobs:
+    get:
+      summary: List scheduled jobs
+      responses:
+        '200':
+          description: OK
+  /api/scheduled-jobs/{jobKey}:
+    put:
+      summary: Update one scheduled job registry entry
+      parameters:
+        - in: path
+          name: jobKey
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledJobUpdateRequest'
+      responses:
+        '200':
+          description: OK
+  /api/scheduled-jobs/{jobKey}/run-now:
+    post:
+      summary: Execute one scheduled job immediately
+      parameters:
+        - in: path
+          name: jobKey
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+  /api/auto-actions:
+    get:
+      summary: List auto action events
+      responses:
+        '200':
+          description: OK
+  /api/housekeeping/runs:
+    get:
+      summary: List housekeeping runs
+      responses:
+        '200':
+          description: OK
+  /api/housekeeping/run-now:
+    post:
+      summary: Execute housekeeping immediately
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HousekeepingRunRequest'
+      responses:
+        '200':
+          description: OK
+  /api/data-sources:
+    get:
+      summary: List registered ingest data sources
+      responses:
+        '200':
+          description: OK
+  /api/data-sources/{id}:
+    get:
+      summary: Show one data source with latest sync and checkpoint details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /api/data-sources/{id}/health-check:
+    post:
+      summary: Run one health check for a configured data source
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '202':
+          description: Accepted
+  /api/source-sync-runs:
+    get:
+      summary: List source sync runs
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Alias for incremental sync creation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceIncrementalSyncRequest'
+      responses:
+        '202':
+          description: Accepted
+  /api/source-sync-runs/{id}:
+    get:
+      summary: Show one source sync run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/source-sync-runs/incremental:
+    post:
+      summary: Run incremental sync from latest checkpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceIncrementalSyncRequest'
+      responses:
+        '202':
+          description: Accepted
+  /api/source-sync-runs/backfill:
+    post:
+      summary: Run historical backfill for a data source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceBackfillRequest'
+      responses:
+        '202':
+          description: Accepted
+  /api/source-sync-runs/gap-backfill:
+    post:
+      summary: Run targeted gap backfill for a data source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceGapBackfillRequest'
+      responses:
+        '202':
+          description: Accepted
+  /api/data-quality/issues:
+    get:
+      summary: List data quality issues
+      responses:
+        '200':
+          description: OK
+  /api/data-quality/issues/{id}:
+    get:
+      summary: Show one data quality issue
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/data-quality/summary:
+    get:
+      summary: Get latest data quality summary
+      responses:
+        '200':
+          description: OK
+  /api/data-quality/gaps:
+    get:
+      summary: List source gap reports
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    IngestEnvelope:
+      type: object
+      properties:
+        contract_version:
+          type: string
+        request_id:
+          type: string
+        run_id:
+          type: string
+          nullable: true
+        feature_set_version:
+          type: string
+          nullable: true
+        dataset_range:
+          type: object
+          nullable: true
+        payload:
+          type: object
+        meta:
+          type: object
+    FeatureBuildRunRequest:
+      type: object
+      required:
+        - feature_set_version_id
+      properties:
+        feature_set_version_id:
+          type: integer
+        data_source_id:
+          type: integer
+          nullable: true
+        draw_range_start_ts:
+          type: string
+          format: date-time
+          nullable: true
+        draw_range_end_ts:
+          type: string
+          format: date-time
+          nullable: true
+        build_params:
+          type: object
+          nullable: true
+        meta:
+          type: object
+          nullable: true
+    TrainingRunRequest:
+      type: object
+      required:
+        - feature_build_run_id
+      properties:
+        feature_build_run_id:
+          type: string
+          format: uuid
+        training_config:
+          type: object
+          nullable: true
+        model_config:
+          type: object
+          nullable: true
+        meta:
+          type: object
+          nullable: true
+    BacktestRunRequest:
+      type: object
+      required:
+        - feature_build_run_id
+      properties:
+        feature_build_run_id:
+          type: string
+          format: uuid
+        training_config:
+          type: object
+          nullable: true
+        backtest_config:
+          type: object
+          nullable: true
+        model_config:
+          type: object
+          nullable: true
+        meta:
+          type: object
+          nullable: true
+    RunComparisonRequest:
+      type: object
+      required:
+        - primary_run_id
+      properties:
+        primary_run_id:
+          type: string
+          format: uuid
+        secondary_run_id:
+          type: string
+          format: uuid
+          nullable: true
+        comparison_scope:
+          type: string
+          enum:
+            - previous_comparable
+            - explicit_run
+            - best_historical
+    GovernanceSettingsRequest:
+      type: object
+      required:
+        - settings
+      properties:
+        settings:
+          type: object
+          additionalProperties: true
+    PromoteActiveModelRequest:
+      type: object
+      required:
+        - model_registry_id
+      properties:
+        model_registry_id:
+          type: string
+          format: uuid
+        force:
+          type: boolean
+          default: false
+        reason:
+          type: string
+          nullable: true
+    ShadowRunRequest:
+      type: object
+      required:
+        - model_registry_id
+      properties:
+        model_registry_id:
+          type: string
+          format: uuid
+        source_backtest_run_id:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+    ShadowObservationRequest:
+      type: object
+      required:
+        - active_payload_json
+        - candidate_payload_json
+      properties:
+        observed_draw_id:
+          type: integer
+          nullable: true
+        active_payload_json:
+          type: object
+        candidate_payload_json:
+          type: object
+        comparison_json:
+          type: object
+          nullable: true
+    ApprovalRequestCreate:
+      type: object
+      required:
+        - model_registry_id
+        - request_type
+      properties:
+        model_registry_id:
+          type: string
+          format: uuid
+        candidate_evaluation_id:
+          type: string
+          format: uuid
+          nullable: true
+        request_type:
+          type: string
+        context_json:
+          type: object
+          nullable: true
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          nullable: true
+        promote_now:
+          type: boolean
+          default: false
+    ApprovalRejectRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+    RollbackRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        target_model_registry_id:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+    SystemModeUpdateRequest:
+      type: object
+      required:
+        - mode_name
+      properties:
+        mode_name:
+          type: string
+          enum:
+            - auto
+            - governed
+    PolicyUpdateRequest:
+      type: object
+      required:
+        - updates
+      properties:
+        updates:
+          type: array
+          items:
+            type: object
+            required:
+              - policy_group
+              - policy_key
+              - policy_value
+            properties:
+              policy_group:
+                type: string
+              policy_key:
+                type: string
+              policy_value:
+                nullable: true
+              description:
+                type: string
+                nullable: true
+    RunOrchestrationRequest:
+      type: object
+      properties:
+        orchestration_type:
+          type: string
+        trigger_context_json:
+          type: object
+          nullable: true
+    ScheduledJobUpdateRequest:
+      type: object
+      required:
+        - is_enabled
+      properties:
+        is_enabled:
+          type: boolean
+        schedule_expression:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+    HousekeepingRunRequest:
+      type: object
+      properties:
+        run_type:
+          type: string
+          nullable: true
+        context_json:
+          type: object
+          nullable: true
+    SourceIncrementalSyncRequest:
+      type: object
+      required:
+        - data_source_id
+      properties:
+        data_source_id:
+          type: integer
+        force:
+          type: boolean
+          default: false
+    SourceBackfillRequest:
+      type: object
+      required:
+        - data_source_id
+        - start_ts
+        - end_ts
+      properties:
+        data_source_id:
+          type: integer
+        start_ts:
+          type: string
+          format: date-time
+        end_ts:
+          type: string
+          format: date-time
+    SourceGapBackfillRequest:
+      type: object
+      required:
+        - data_source_id
+      properties:
+        data_source_id:
+          type: integer
+        gap_report_id:
+          type: string
+          format: uuid
+          nullable: true
+        start_ts:
+          type: string
+          format: date-time
+          nullable: true
+        end_ts:
+          type: string
+          format: date-time
+          nullable: true

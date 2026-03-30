@@ -1,0 +1,25 @@
+{
+  "contract_version": "v1",
+  "request_id": "test-request-001",
+  "run_id": null,
+  "feature_set_version": null,
+  "dataset_range": null,
+  "payload": {
+    "source_code": "local_demo_json",
+    "draws": [
+      {
+        "draw_timestamp": "2026-03-29T10:00:00+01:00",
+        "numbers": [1, 4, 7, 9, 11, 13, 16, 18, 22, 27, 31, 35, 39, 44, 48, 53, 61, 70, 79, 88],
+        "source_name": "local_fixture"
+      },
+      {
+        "draw_timestamp": "2026-03-29T10:05:00+01:00",
+        "numbers": [2, 5, 8, 10, 12, 17, 20, 24, 28, 33, 36, 41, 45, 49, 54, 62, 71, 80, 84, 90],
+        "source_name": "local_fixture"
+      }
+    ]
+  },
+  "meta": {
+    "origin": "phpunit"
+  }
+}

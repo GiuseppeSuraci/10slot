@@ -1,0 +1,253 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: tenlotto5m-nginx
+    depends_on:
+      app:
+        condition: service_started
+      frontend:
+        condition: service_started
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend-laravel:/var/www/html
+      - ./frontend-vue:/usr/share/nginx/frontend:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tenlotto
+
+  app:
+    build:
+      context: ./backend-laravel
+      dockerfile: Dockerfile
+    container_name: tenlotto5m-app
+    working_dir: /var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      quant-service:
+        condition: service_healthy
+    volumes:
+      - ./backend-laravel:/var/www/html
+    command: >
+      sh -c "if [ ! -f .env ]; then cp .env.example .env; fi &&
+      if [ ! -f vendor/autoload.php ]; then composer install; fi &&
+      php-fpm"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:${APP_PORT:-8080}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Rome}
+      TZ: ${TZ:-Europe/Rome}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-tenlotto5m}
+      DB_USERNAME: ${POSTGRES_USER:-tenlotto}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-tenlotto_secret}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+      QUANT_SERVICE_BASE_URL: http://quant-service:8000
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      LOG_STACK: json,stderr
+    healthcheck:
+      test: ["CMD-SHELL", "php -v >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tenlotto
+
+  queue:
+    build:
+      context: ./backend-laravel
+      dockerfile: Dockerfile
+    container_name: tenlotto5m-queue
+    working_dir: /var/www/html
+    depends_on:
+      app:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "if [ ! -f .env ]; then cp .env.example .env; fi &&
+      if [ ! -f vendor/autoload.php ]; then composer install; fi &&
+      php artisan queue:work --tries=3 --timeout=300"
+    volumes:
+      - ./backend-laravel:/var/www/html
+    environment:
+      APP_ENV: local
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Rome}
+      TZ: ${TZ:-Europe/Rome}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-tenlotto5m}
+      DB_USERNAME: ${POSTGRES_USER:-tenlotto}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-tenlotto_secret}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+      QUANT_SERVICE_BASE_URL: http://quant-service:8000
+    networks:
+      - tenlotto
+
+  scheduler:
+    build:
+      context: ./backend-laravel
+      dockerfile: Dockerfile
+    container_name: tenlotto5m-scheduler
+    working_dir: /var/www/html
+    depends_on:
+      app:
+        condition: service_started
+    command: >
+      sh -c "if [ ! -f .env ]; then cp .env.example .env; fi &&
+      if [ ! -f vendor/autoload.php ]; then composer install; fi &&
+      while true; do php artisan schedule:run --verbose --no-interaction; sleep 60; done"
+    volumes:
+      - ./backend-laravel:/var/www/html
+    environment:
+      APP_ENV: local
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Rome}
+      TZ: ${TZ:-Europe/Rome}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-tenlotto5m}
+      DB_USERNAME: ${POSTGRES_USER:-tenlotto}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-tenlotto_secret}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+    networks:
+      - tenlotto
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: tenlotto5m-postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tenlotto5m}
+      POSTGRES_USER: ${POSTGRES_USER:-tenlotto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tenlotto_secret}
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tenlotto} -d ${POSTGRES_DB:-tenlotto5m}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tenlotto
+
+  redis:
+    image: redis:7-alpine
+    container_name: tenlotto5m-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tenlotto
+
+  quant-service:
+    build:
+      context: ./quant-service
+      dockerfile: Dockerfile
+    container_name: tenlotto5m-quant
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+    ports:
+      - "${QUANT_PORT:-8001}:8000"
+    volumes:
+      - ./quant-service:/app
+    environment:
+      APP_ENV: local
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tenlotto}:${POSTGRES_PASSWORD:-tenlotto_secret}@postgres:5432/${POSTGRES_DB:-tenlotto5m}
+      REDIS_URL: redis://redis:6379/0
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      TZ: ${TZ:-Europe/Rome}
+    command: sh -c "pip install --no-cache-dir -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tenlotto
+
+  frontend:
+    build:
+      context: ./frontend-vue
+      dockerfile: Dockerfile
+    container_name: tenlotto5m-frontend
+    working_dir: /app
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend-vue:/app
+    environment:
+      VITE_API_BASE_URL: http://localhost:${APP_PORT:-8080}/api
+      VITE_QUANT_API_BASE_URL: http://localhost:${QUANT_PORT:-8001}/api/v1
+      VITE_DEFAULT_TIMEZONE: ${VITE_DEFAULT_TIMEZONE:-Europe/Rome}
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5173 >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tenlotto
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.20.0
+    container_name: tenlotto5m-mlflow
+    ports:
+      - "${MLFLOW_PORT:-5001}:5000"
+    environment:
+      MLFLOW_BACKEND_STORE_URI: ${MLFLOW_BACKEND_STORE_URI:-sqlite:////mlflow/mlflow.db}
+      MLFLOW_ARTIFACT_ROOT: ${MLFLOW_ARTIFACT_ROOT:-/mlflow/artifacts}
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri ${MLFLOW_BACKEND_STORE_URI:-sqlite:////mlflow/mlflow.db} --artifacts-destination ${MLFLOW_ARTIFACT_ROOT:-/mlflow/artifacts}
+    volumes:
+      - mlflow_data:/mlflow/artifacts
+    networks:
+      - tenlotto
+
+networks:
+  tenlotto:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  mlflow_data:

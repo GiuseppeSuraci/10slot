@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('feature_build_audits', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('feature_build_run_id');
+            $table->string('action', 80);
+            $table->json('payload_json')->nullable();
+            $table->timestampTz('created_at')->useCurrent();
+
+            $table->foreign('feature_build_run_id')->references('id')->on('feature_build_runs')->cascadeOnDelete();
+            $table->index(['feature_build_run_id', 'created_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('feature_build_audits');
+    }
+};
